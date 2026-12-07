@@ -12,6 +12,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from evaluation.evidence import EvidenceIndex, split_article
+from evaluation.pln_consistencia import en_blanco, kappa
 from evaluation.pln_metrics import (budget_prefix, distinct_chunks, holm, human_metrics, parse_annotation,
                                     sign_flip_p, union_words)
 
@@ -83,6 +84,16 @@ a = parse_annotation(tmp)
 check("parser: Q1 anotada con 1 evidencia de 2 filas", a["Q1"]["anotada"] and a["Q1"]["evidencia"] == {"A#1-5"} and a["Q1"]["filas"] == 2)
 check("parser: Q2 sin marca de anotada", not a["Q2"]["anotada"])
 os.remove(tmp)
+
+# --- re-anotacion ------------------------------------------------------------------------
+hoja = ("reglas\n## Q1 (factual)\n**Anotada:** [x] sí\n| 1 | [x] | A | x | — | A#1-5 |\n"
+        "## Q2 (factual)\n**Anotada:** [x] sí\n| 1 | [x] | A | y | — | A#6-9 |\n")
+blanca = en_blanco(hoja, ["Q1"])
+check("copia en blanco: solo la pregunta pedida y sin marcas", "[x]" not in blanca and "## Q2" not in blanca
+      and "A#1-5" in blanca)
+check("kappa: acuerdo total = 1", kappa({"a", "b"}, {"a", "b"}, 10) == 1.0)
+check("kappa: 10 filas, 2 marcas cada vez, 1 en comun -> 0.375",
+      abs(kappa({"a", "b"}, {"a", "c"}, 10) - 0.375) < 1e-9)
 
 print("\nTODO OK" if not fails else f"\n{fails} PRUEBAS FALLARON")
 sys.exit(1 if fails else 0)

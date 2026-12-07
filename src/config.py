@@ -15,7 +15,7 @@ from src.chunkers import ParagraphChunker, SlidingWindowChunker
 from src.generators import OllamaGenerator
 from src.interfaces import BaseChunker, Chunk
 from src.pipeline import RAGPipeline, load_chunks, load_corpus_chunks
-from src.postprocessors import NoOpPostprocessor
+from src.postprocessors import CrossEncoderReranker, NoOpPostprocessor
 from src.preprocessing import build_preprocessor
 from src.retrievers import BM25Retriever, CosineFaissRetriever, HybridRetriever
 
@@ -35,6 +35,10 @@ class PipelineConfig(BaseModel):
     dense_weight: float = 0.5
     lexical_weight: float = 0.5
     fusion_depth: int = 20
+    postprocessor: Literal["none", "cross_encoder"] = "none"
+    rerank_model: str = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+    rerank_max_length: int = 512
+    fetch_k: int | None = None  # candidatos antes de postprocesar; None = top_k
     ollama_model: str = "gemma3:12b"
     ollama_url: str = "http://localhost:11434/api/generate"
 
@@ -71,6 +75,12 @@ CHUNKERS = {
 }
 
 
+POSTPROCESSORS = {
+    "none": lambda cfg: NoOpPostprocessor(),
+    "cross_encoder": lambda cfg: CrossEncoderReranker(model=cfg.rerank_model, max_length=cfg.rerank_max_length),
+}
+
+
 def load_chunks_for(config: PipelineConfig, chunker: BaseChunker) -> list[Chunk]:
     """Chunks que debe indexar esta configuracion. El baseline (ventana de 300 palabras con
     traslape de 50) usa los chunks de Fase 0 ya guardados (verificado: identicos a re-chunkear
@@ -84,6 +94,7 @@ def load_chunks_for(config: PipelineConfig, chunker: BaseChunker) -> list[Chunk]
 def build_pipeline(config: PipelineConfig) -> RAGPipeline:
     chunker = CHUNKERS[config.chunking](config)
     retriever = RETRIEVERS[config.retriever](config)
-    postprocessor = NoOpPostprocessor()
+    postprocessor = POSTPROCESSORS[config.postprocessor](config)
     generator = OllamaGenerator(model=config.ollama_model, url=config.ollama_url)
-    return RAGPipeline(chunker, retriever, postprocessor, generator, top_k=config.top_k)
+    return RAGPipeline(chunker, retriever, postprocessor, generator,
+                       top_k=config.top_k, fetch_k=config.fetch_k)

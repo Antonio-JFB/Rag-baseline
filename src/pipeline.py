@@ -48,21 +48,33 @@ class RAGPipeline:
         postprocessor: BasePostprocessor,
         generator: BaseGenerator,
         top_k: int = 5,
+        fetch_k: int | None = None,
     ):
         self.chunker = chunker
         self.retriever = retriever
         self.postprocessor = postprocessor
         self.generator = generator
         self.top_k = top_k
+        # Candidatos que se recuperan antes de postprocesar. Sin postprocesador
+        # (o con fetch_k = top_k) el comportamiento es identico al baseline.
+        self.fetch_k = fetch_k
 
     def index(self, chunks: list[Chunk]) -> None:
         self.retriever.build_index(chunks)
 
-    def retrieve(self, query: str, top_k: int | None = None) -> tuple[list[RetrievedChunk], float]:
-        """Solo recuperacion (sin generacion): devuelve los chunks y el tiempo de retrieval."""
-        t0 = time.time()
-        resultados = self.retriever.retrieve(query, top_k or self.top_k)
+    def _retrieve(self, query: str, top_k: int) -> list[RetrievedChunk]:
+        """retriever -> postprocesador -> top_k. Recupera max(fetch_k, top_k)
+        candidatos para que el postprocesador tenga de donde elegir."""
+        candidatos = max(self.fetch_k or top_k, top_k)
+        resultados = self.retriever.retrieve(query, candidatos)
         resultados = self.postprocessor.process(query, resultados)
+        return resultados[:top_k]
+
+    def retrieve(self, query: str, top_k: int | None = None) -> tuple[list[RetrievedChunk], float]:
+        """Solo recuperacion (sin generacion): devuelve los chunks y el tiempo de retrieval
+        (incluye el postprocesamiento, p. ej. el reranking)."""
+        t0 = time.time()
+        resultados = self._retrieve(query, top_k or self.top_k)
         return resultados, time.time() - t0
 
     def answer(self, query: str, top_k: int | None = None) -> PipelineResult:
@@ -70,8 +82,7 @@ class RAGPipeline:
         t0 = time.time()
 
         t_r0 = time.time()
-        resultados = self.retriever.retrieve(query, top_k)
-        resultados = self.postprocessor.process(query, resultados)
+        resultados = self._retrieve(query, top_k)
         t_retrieval = time.time() - t_r0
 
         generation = self.generator.generate(query, resultados)

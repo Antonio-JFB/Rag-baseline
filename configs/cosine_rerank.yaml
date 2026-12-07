@@ -1,0 +1,15 @@
+nombre: "Cosine / FAISS + reranking con cross-encoder (Config 4)"
+retriever: cosine
+embed_model: paraphrase-multilingual-MiniLM-L12-v2
+top_k: 5
+chunk_size: 300
+chunk_overlap: 50
+# Dos etapas: el coseno recupera 20 candidatos, el cross-encoder los reordena
+# y solo los 5 mejores llegan al LLM. Lo unico que cambia respecto al baseline
+# es el postprocesador (mismos chunks, mismo indice, mismo LLM).
+postprocessor: cross_encoder
+rerank_model: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1
+rerank_max_length: 512
+fetch_k: 20
+ollama_model: gemma3:12b
+ollama_url: http://localhost:11434/api/generate

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avance de recuperación</title>
+<style>
+  :root { --bg:#fafaf7; --card:#fff; --ink:#1c1d21; --ink2:#4a4d55; --muted:#7b7f89; --line:#e3e3dc;
+          --a:#2a6fdb; --b:#d9822b; --warn-bg:#fff4dc; --warn-line:#e8c36a; --good:#1f7a4d; --bad:#b3372c; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg:#15161a; --card:#1e2025; --ink:#ececf0; --ink2:#b5b8c2; --muted:#8b8f9b;
+      --line:#33363e; --a:#6ea2f5; --b:#f0a35c; --warn-bg:#3a3018; --warn-line:#7a6320; --good:#5fcf94; --bad:#f08a80; }
+  }
+  :root[data-theme="dark"] { --bg:#15161a; --card:#1e2025; --ink:#ececf0; --ink2:#b5b8c2; --muted:#8b8f9b;
+    --line:#33363e; --a:#6ea2f5; --b:#f0a35c; --warn-bg:#3a3018; --warn-line:#7a6320; --good:#5fcf94; --bad:#f08a80; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:18px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:1000px; margin:0 auto; padding:0 18px 80px; }
+  header { padding:48px 0 24px; border-bottom:1px solid var(--line); }
+  .kicker { color:var(--muted); font-size:14px; letter-spacing:.05em; text-transform:uppercase; }
+  h1 { font-size:36px; line-height:1.15; margin:8px 0 12px; }
+  h2 { font-size:26px; margin:52px 0 8px; }
+  p, li { color:var(--ink2); }
+  .lead { font-size:21px; color:var(--ink); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin:14px 0; overflow-x:auto; }
+  .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); margin:14px 0; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 18px; }
+  .stat b { display:block; font-size:32px; line-height:1.2; }
+  .stat span { color:var(--ink2); font-size:15px; }
+  table { border-collapse:collapse; width:100%; font-size:16px; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-size:13px; text-transform:uppercase; letter-spacing:.03em; }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .pos { color:var(--good); font-weight:700; } .neg { color:var(--bad); font-weight:700; }
+  .warn { background:var(--warn-bg); border:1px solid var(--warn-line); border-radius:12px; padding:4px 20px; margin:16px 0; }
+  .warn p { color:var(--ink); }
+  .row { display:grid; grid-template-columns:200px 1fr; gap:12px; align-items:center; margin:12px 0; font-size:15px; }
+  .bar { display:flex; align-items:center; gap:8px; margin:3px 0; font-variant-numeric:tabular-nums; font-size:14px; }
+  .bar i { display:block; height:16px; border-radius:3px; }
+  .legend { display:flex; gap:20px; flex-wrap:wrap; font-size:15px; color:var(--ink2); }
+  .legend i { display:inline-block; width:13px; height:13px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+  nav { position:sticky; top:0; background:var(--bg); border-bottom:1px solid var(--line); }
+  nav div { max-width:1000px; margin:0 auto; padding:8px 18px; display:flex; flex-wrap:wrap; gap:14px; font-size:15px; }
+  nav a { color:var(--ink2); text-decoration:none; } nav a:hover { text-decoration:underline; }
+  nav button { margin-left:auto; background:none; border:1px solid var(--line); color:var(--ink2); border-radius:6px; padding:2px 10px; cursor:pointer; }
+  h2 { scroll-margin-top:60px; }
+  @media (max-width:620px) { h1 { font-size:28px; } .row { grid-template-columns:1fr; gap:2px; } }
+</style>
+</head>
+<body>
+<nav><div>
+  <a href="#pregunta">Pregunta</a><a href="#hecho">Qué hice</a><a href="#metodo">Método</a><a href="#resultado">Resultado</a>
+  <a href="#robustez">Robustez</a><a href="#otros">Otras hipótesis</a><a href="#limites">Límites</a><a href="#sigue">Qué sigue</a>
+  <button id="theme" type="button">Tema</button>
+</div></nav>
+<main>
+
+<header>
+  <div class="kicker">Avance · Jesús Antonio Flores Briones</div>
+  <h1>Recuperación léxica vs. densa en español</h1>
+  <p class="lead">Cómo cambia lo que recupera un sistema de búsqueda según cómo se parte el texto y cómo se procesan las palabras.</p>
+  <p>Proyecto de PLN y primer bloque experimental de la tesis <i>Sistemas de retrieval para agentes de datos</i>.</p>
+</header>
+
+<h2 id="pregunta">Pregunta e hipótesis</h2>
+<div class="card"><table>
+  <tr><th>Hipótesis</th><th>Resultado hasta hoy</th></tr>
+  <tr><td><b>H1.</b> Lematizar y quitar palabras vacías ayuda a BM25.</td><td>Tendencia, no confirmada</td></tr>
+  <tr><td><b>H2.</b> Parte del efecto de segmentar por párrafos es solo el tamaño del chunk.</td><td>Párrafos ayuda; el tamaño explica solo una parte, según qué se exija</td></tr>
+  <tr><td><b>H3.</b> Lo léxico gana cuando la pregunta comparte vocabulario con la evidencia.</td><td>No se sostiene</td></tr>
+</table></div>
+
+<h2 id="hecho">Qué hice</h2>
+<div class="grid">
+  <div class="stat"><b>6</b><span>configuraciones de recuperación</span></div>
+  <div class="stat"><b>20</b><span>preguntas: 17 con respuesta y 3 trampa</span></div>
+  <div class="stat"><b>168</b><span>oraciones de evidencia anotadas a mano</span></div>
+  <div class="stat"><b>20/20</b><span>preguntas con el mismo top-5 en dos corridas</span></div>
+</div>
+<div class="card"><table>
+  <tr><th>Configuración</th><th>Qué cambia</th></tr>
+  <tr><td><b>Densa (baseline)</b></td><td>Ventanas de 300 palabras con traslape de 50, embeddings MiniLM multilingüe, FAISS exacto</td></tr>
+  <tr><td><b>Densa + párrafos</b></td><td>Chunks por párrafo, de hasta 85 palabras</td></tr>
+  <tr><td><b>Densa + ventana 64</b></td><td>Control de tamaño: 64 palabras fijas, sin traslape</td></tr>
+  <tr><td><b>BM25 simple</b></td><td>Búsqueda por palabras</td></tr>
+  <tr><td><b>BM25 + lemas</b></td><td>Lematización con spaCy y palabras vacías</td></tr>
+  <tr><td><b>Híbrida RRF</b></td><td>Densa + BM25 simple, fusionadas por posiciones</td></tr>
+</table></div>
+<p>Corpus: 19 archivos de Wikipedia sobre Historia de México. Encontré dos idénticos byte a byte (18 artículos únicos) y uno de solo 51 palabras; ambos quedan declarados.</p>
+
+<h2 id="metodo">Cómo se evalúa</h2>
+<div class="card"><ul>
+  <li>La evidencia se marca por <b>oración</b>, no por chunk: así una misma anotación sirve para comparar segmentaciones distintas.</li>
+  <li><b>Recall de evidencia</b> (métrica principal): fracción de las oraciones de evidencia que aparecen en lo recuperado. Un chunk cubre una oración si contiene al menos el 50 % de sus palabras.</li>
+  <li><b>Vista A:</b> 5 chunks. <b>Vista B:</b> mismo contexto (≈ 1 450 palabras), porque 5 chunks de 300 palabras entregan 4.5 veces más texto que 5 de ~65.</li>
+  <li>17 preguntas, intervalos bootstrap, pruebas de permutación y corrección de Holm sobre 7 contrastes.</li>
+</ul></div>
+
+<h2 id="resultado">Resultado principal</h2>
+<p class="lead">A igual cantidad de texto, segmentar por párrafos recupera más evidencia que el baseline: 0.32 contra 0.19.</p>
+<div class="card">
+  <div class="legend"><span><i style="background:var(--a)"></i>Vista A: 5 chunks</span><span><i style="background:var(--b)"></i>Vista B: mismo contexto</span></div>
+  <div id="chart"></div>
+  <p style="font-size:14px">Recall de evidencia, media de 17 preguntas. El valor absoluto es bajo porque cada pregunta tiene unas 10 oraciones de evidencia y el texto recuperado es limitado.</p>
+</div>
+<p><b>Costo:</b> los chunks chicos son menos precisos. La proporción de chunks útiles baja de 0.33 (baseline) a 0.14 (párrafos) y 0.12 (ventana 64).</p>
+
+<h2 id="robustez">¿Aguanta si cambio la regla de medición?</h2>
+<p>Repetí la evaluación exigiendo 30 %, 50 % y 100 % de cada oración (Vista B). Diferencia de Recall, con p de Holm.</p>
+<div class="card"><table>
+  <tr><th>Comparación</th><th class="num">30 %</th><th class="num">50 % (principal)</th><th class="num">100 %</th></tr>
+  <tr><td><b>Párrafos − baseline</b></td><td class="num pos">+0.132 (0.047)</td><td class="num pos">+0.132 (0.047)</td><td class="num pos">+0.157 (0.012)</td></tr>
+  <tr><td><b>Ventana 64 − baseline</b></td><td class="num pos">+0.140 (0.027)</td><td class="num pos">+0.107 (0.041)</td><td class="num neg">+0.024 (1.00)</td></tr>
+  <tr><td><b>Párrafos − ventana 64</b></td><td class="num">−0.008 (1.00)</td><td class="num">+0.025 (1.00)</td><td class="num">+0.132 (0.095)</td></tr>
+</table></div>
+<div class="grid">
+  <div class="stat"><b>48 %</b><span>de las oraciones de evidencia quedan partidas con la ventana de 64</span></div>
+  <div class="stat"><b>5 %</b><span>con segmentación por párrafos</span></div>
+  <div class="stat"><b>1 %</b><span>con el baseline (tiene traslape)</span></div>
+</div>
+<p><b>Lectura:</b> la ventaja de párrafos se mantiene con las tres reglas. La de la ventana de 64 desaparece cuando se exige la oración completa, porque corta oraciones por la mitad. Entre párrafos y ventana de 64 no hay una diferencia significativa con ninguna regla.</p>
+
+<h2 id="otros">Las otras hipótesis</h2>
+<div class="card"><ul>
+  <li><b>Lemas (H1):</b> Recall 0.25 contra 0.18 de BM25 simple, no significativo (p Holm 0.55). Con la regla del 100 % llega a p = 0.047 en la Vista B, pero ese análisis es exploratorio.</li>
+  <li><b>Léxica vs. densa (H3):</b> Recall prácticamente igual (0.18 y 0.19). La densa coloca antes el primer resultado útil (MRR 0.66 contra 0.42), sin significancia tras la corrección.</li>
+  <li><b>Híbrida:</b> sin diferencias significativas; MRR numéricamente más alto (0.68).</li>
+</ul></div>
+<div class="warn"><p><b>Sobre el método:</b> mi primera métrica era automática y correlacionó solo r = 0.39 con la anotación manual. En el contraste principal daba −0.03 donde la anotación da +0.13. La descarté.</p></div>
+
+<h2 id="limites">Límites</h2>
+<div class="card"><ul>
+  <li>Un solo anotador; la consistencia de mi anotación está por medirse.</li>
+  <li>17 preguntas: solo se detectan diferencias grandes, y las significativas lo son por margen corto al 50 %.</li>
+  <li>Un solo modelo de embeddings (MiniLM, 128 tokens), un solo corpus y solo recuperación (sin evaluar respuestas).</li>
+  <li>Las oraciones candidatas salieron de los propios métodos; lo no listado se asume no relevante.</li>
+</ul></div>
+
+<h2 id="sigue">Qué sigue</h2>
+<div class="card"><ol>
+  <li>Re-anotar 3 preguntas a ciegas para medir consistencia.</li>
+  <li>Análisis de errores por pregunta.</li>
+  <li>Redactar el reporte.</li>
+</ol>
+<p><b>Para la tesis:</b> las configuraciones y la evidencia por oración se reutilizan en la Fase 2. Aparte, probé el mismo pipeline en un corpus de Astronomía con imágenes descritas por un modelo de visión (21 artículos, 60 imágenes). Es una demostración, no una evaluación.</p></div>
+
+</main>
+<script>
+(function () {
+  var D = [["Densa baseline",0.19,0.19],["Densa + párrafos",0.14,0.32],["Densa + ventana 64",0.16,0.30],
+           ["BM25 simple",0.18,0.18],["BM25 + lemas",0.25,0.25],["Híbrida RRF",0.22,0.22]];
+  document.getElementById('chart').innerHTML = D.map(function (d) {
+    var bar = function (v, c) { return '<div class="bar"><i style="width:' + (v / 0.4 * 85) + '%;background:var(' + c + ')"></i>' + v.toFixed(2) + '</div>'; };
+    return '<div class="row"><div>' + d[0] + '</div><div>' + bar(d[1], '--a') + bar(d[2], '--b') + '</div></div>';
+  }).join('');
+  var root = document.documentElement;
+  document.getElementById('theme').addEventListener('click', function () {
+    var dark = root.getAttribute('data-theme') === 'dark' ||
+      (!root.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
+    root.setAttribute('data-theme', dark ? 'light' : 'dark');
+  });
+})();
+</script>
+</body>
+</html>
