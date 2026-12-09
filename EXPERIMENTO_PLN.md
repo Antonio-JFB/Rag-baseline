@@ -2,7 +2,7 @@
 
 **Efecto del preprocesamiento y la segmentación.** Bloque experimental para el proyecto del curso de PLN, diseñado para reutilizarse en la Fase 2 de la tesis (ver §9).
 
-**Estado (24/11/2026):** corridas hechas y verificadas (reproducibles), herramientas probadas y **anotación humana completa** (20 preguntas, 168 oraciones de evidencia). Resultados definitivos en §7 (n = 17, un solo anotador). Pendientes: sensibilidad al umbral de cobertura, análisis de errores, consistencia de la anotación y reporte (§10).
+**Estado (07/12/2026):** corridas hechas y verificadas (reproducibles), herramientas probadas y **anotación humana completa** (20 preguntas, 168 oraciones de evidencia). Resultados definitivos en §7 (n = 17, un solo anotador). Sensibilidad al umbral (`results/pln/sensibilidad.md`) y consistencia intra-anotador (`results/pln/consistencia.md`, κ = 0.54) hechas. Análisis de errores hecho (`results/pln/errores.md`). Pendiente: reporte (§10).
 
 ---
 
@@ -151,7 +151,7 @@ El Recall absoluto es bajo (0.14–0.32) porque cada pregunta tiene en promedio 
 
 ### 7.3 Lectura por hipótesis
 
-- **H2 (segmentación y tamaño): hay efecto y es de tamaño, no de estructura.** Con k = 5 los chunks chicos no ganan en Recall porque entregan ≈ 4.5 veces menos texto. A igual contexto recuperan más evidencia que el baseline (H2a +0.132, H2b +0.107; ganan 9, empatan 7, pierden 1), y párrafos frente a ventana de 64 no se distingue de cero (H2c). Respetar la estructura de párrafos no aporta más que usar chunks chicos. **Contrapartida:** a igual contexto la precisión cae (P@n 0.33 → 0.14 y 0.12, peor en 16 de 17 preguntas, exploratorio). La densidad por palabra recuperada mejora con k = 5 (0.04 → 0.13 y 0.14, Holm 0.006 y 0.017). Significativo por poco tras Holm y con n = 17: evidencia a favor, no resultado cerrado.
+- **H2 (segmentación y tamaño): hay efecto, y el tamaño basta para explicarlo; no se detectó efecto adicional de la estructura.** Con k = 5 los chunks chicos no ganan en Recall porque entregan ≈ 4.5 veces menos texto. A igual contexto recuperan más evidencia que el baseline (H2a +0.132, H2b +0.107; ganan 9, empatan 7, pierden 1), y párrafos frente a ventana de 64 no se distingue de cero (H2c, IC [−0.046, +0.101]). Esto **no prueba** que la estructura no importe: el IC admite un efecto de hasta +0.10, y con n = 17 no hay potencia para detectar uno pequeño. Lo que se puede afirmar es que, en este corpus, respetar los párrafos no mostró ventaja medible sobre usar chunks chicos del mismo tamaño. Con el umbral exigente (100 %) la ventana de 64 pierde su ventaja y los párrafos no, lo que sugiere que la estructura sí importa cuando hace falta la oración entera (ver §8.7). **Contrapartida:** a igual contexto la precisión cae (P@n 0.33 → 0.14 y 0.12, peor en 16 de 17 preguntas, exploratorio). La densidad por palabra recuperada mejora con k = 5 (0.04 → 0.13 y 0.14, Holm 0.006 y 0.017). Significativo por poco tras Holm y con n = 17: evidencia a favor, no resultado cerrado.
 - **H1 (lemas): tendencia, no confirmada.** Recall +0.063 (6 gana, 9 empatan, 2 pierden). En Hit@5 mejora en 3 preguntas, empata en 14 y no empeora en ninguna; P@5 +0.109 [+0.009, +0.218]; MRR +0.18 (exploratorios). La dirección es consistente, pero n = 17 no alcanza tras Holm.
 - **H3 (léxica vs. densa): no se sostiene.** El Recall es prácticamente igual (−0.009) y separar las preguntas por solapamiento léxico con su evidencia (alto n = 8, bajo n = 9; mediana 0.67) no cambia el resultado. La densa pone antes el primer resultado relevante (MRR −0.24 a favor de la densa, p = 0.027 sin corregir, Holm 0.19; exploratorio).
 - **Híbrida:** sin diferencias significativas; MRR numéricamente más alto (0.68). BM25 lematizado tiene el mejor Recall con k = 5 (0.25).
@@ -168,12 +168,12 @@ Ninguna configuración tiene umbral de rechazo y los puntajes del primer resulta
 ## 8. Amenazas a la validez
 
 1. **n = 17** y 5 tipos de pregunta con 2–5 casos cada uno: el análisis por tipo es ilustrativo.
-2. **Un solo anotador** (tú). No hay acuerdo entre anotadores ni se ha medido la consistencia intra-anotador. Mitigación posible: re-anotar ~3 preguntas sin mirar la anotación previa, o que otra persona anote 5–6 y reportar acuerdo (κ).
+2. **Un solo anotador** (tú). No hay acuerdo entre anotadores. La consistencia intra-anotador (re-anotación a ciegas de F2, C2 y R1) es κ = 0.54, moderada: perfecta en la factual (1.00), baja en la causal (0.36) y la relacional (0.26). El desacuerdo está en la frontera de qué cuenta como evidencia en preguntas abiertas. Sustituir la re-anotación no cambia ningún contraste de signo ni de decisión (`results/pln/consistencia.md`).
 3. **Sesgo del pooling:** la evidencia que ningún método propuso queda sin juzgar; favorece a métodos parecidos a los del pool.
 4. **Un solo modelo de embeddings** (MiniLM, 128 tokens) y un lematizador pequeño (`es_core_news_sm`); no hay conclusiones sobre «lo denso» en general. No se revisó la calidad de la lematización más allá de ejemplos (p. ej. «tlaxcaltecas» → «tlaxcalteca», «mexicana» → «mexicano»).
 5. **Un solo corpus** de dominio histórico-enciclopédico; fechas y nombres propios favorecen lo léxico.
 6. **La segmentación en oraciones es heurística** (abreviaturas conocidas; «a. C.» seguido de mayúscula une dos oraciones). Probada con casos sintéticos, no auditada sobre todo el corpus.
-7. **Supuestos de la métrica:** el umbral de cobertura (50 %) y la definición de densidad son decisiones del diseño; hace falta un análisis de sensibilidad.
+7. **Supuestos de la métrica:** el umbral de cobertura (50 %) y la definición de densidad son decisiones del diseño. Sensibilidad (`results/pln/sensibilidad.md`): con 30 % nada cambia. Con 100 % (oración completa en un chunk), H2a se mantiene (+0.157, Holm 0.012) pero **H2b desaparece** (+0.024, Holm 1.00) y H2c pasa a +0.132 [+0.037, +0.236] (Holm 0.095, n.s.; exploratorio): la ventana de 64 palabras corta oraciones y la de párrafos no. Es decir, el «basta con el tamaño» depende de aceptar evidencia parcial; si se exige la oración completa, la estructura empieza a importar.
 8. **Hiperparámetros sin ajustar** (k de RRF, fusion_depth, 85 palabras): ajustarlos con estas 20 preguntas sería sobreajustar.
 
 ## 9. Relación con la tesis
@@ -192,7 +192,7 @@ La reutilización debe **declararse por escrito** al profesor del curso y al dir
 
 1. ~~Anotar (§6)~~ **Hecho.**
 2. ~~Re-correr `pln_metrics.py` y validar el proxy~~ **Hecho:** r = 0.39, proxy descartado (§7.4).
-3. Análisis de sensibilidad del umbral de cobertura (30 %, 50 %, 100 %); re-anotación de ~3 preguntas (consistencia) o acuerdo entre anotadores en un subconjunto.
-4. Análisis cualitativo de errores (qué preguntas pierde cada método y por qué).
+3. ~~Sensibilidad del umbral de cobertura y consistencia de la anotación~~ **Hecho:** `results/pln/sensibilidad.md` y `results/pln/consistencia.md` (κ = 0.54; conclusiones robustas).
+4. ~~Análisis cualitativo de errores~~ **Hecho:** `results/pln/errores.md` (diagnósticos en `evaluation/pln_errores.py`). Hallazgo principal: la densa con chunks de 300 recupera 28 % de los chunks con evidencia en la parte que el modelo lee y 8 % si está en la parte truncada; BM25 no muestra diferencia.
 5. Redactar el reporte del curso con las tablas de `analisis.md`.
 6. **Commit (lo haces tú):** `.gitignore`, `evaluation/{evaluador,evidence,pln_pool,pln_metrics,test_pln}.py`, `EXPERIMENTO_PLN.md`, `results/pln/` (sin `cache/`, ya ignorado).
